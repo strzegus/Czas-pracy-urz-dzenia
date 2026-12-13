@@ -1,4 +1,4 @@
-# Czas-pracy-urz-dzenia
+# Czas-pracy-urządzenia
 device uptime (ESPHome)
 Kod pozwala na monitorowanie czasu pracy urządzenia( w tym przypadku switch-a) Wykonany jest w esp home .
 Pamiętaj że kod nie zawiera specyficznych ustawień modułu esp(esp32,esp32-s3 its) Musisz je uzupełnić podczas pierwszej konfiguracji esp.
