@@ -1,0 +1,249 @@
+globals:
+  - id: monitor_start
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+
+  - id: monitor_last_on
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+
+  - id: monitor_last_off
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+
+  - id: monitor_last_duration
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+
+  - id: monitor_total
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+
+  - id: monitor_today
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+
+  - id: monitor_month
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+
+  - id: monitor_year
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+
+  - id: monitor_count
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+
+  - id: monitor_day_key
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+
+  - id: monitor_month_key
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+
+  - id: monitor_year_key
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+    
+
+time:
+  - platform: homeassistant
+    id: homeassistant_time
+
+text_sensor:
+  - platform: template
+    name: "Monitor - Ostatni czas pracy tekst"
+    id: Monitor_Ostatni_czas_pracy_tekst
+    update_interval: 5s
+    lambda: |-
+      uint32_t s = id(monitor_last_duration);
+      char buf[40];
+      snprintf(buf, sizeof(buf), "%lu godz. %lu min",
+        (unsigned long)(s / 3600),
+        (unsigned long)((s % 3600) / 60));
+      return std::string(buf);
+
+  - platform: template
+    name: "Monitor - Bieżący czas pracy tekst"
+    id: Monitor_Biezacy_czas_pracy_tekst
+    update_interval: 5s
+    lambda: |-
+      uint32_t s = 0;
+      auto now = id(homeassistant_time).now();
+
+      if (id(monitor_przelacznik).state &&
+          id(monitor_start) > 0 && now.is_valid()) {
+        s = now.timestamp - id(monitor_start);
+      }
+
+      char buf[40];
+      snprintf(buf, sizeof(buf), "%lu godz. %lu min",
+        (unsigned long)(s / 3600),
+        (unsigned long)((s % 3600) / 60));
+      return std::string(buf);
+
+  - platform: template
+    name: "Monitor - Łączny czas pracy tekst"
+    id: Monitor_Laczny_czas_pracy_tekst
+    update_interval: 10s
+    lambda: |-
+      uint32_t s = id(monitor_total);
+      char buf[40];
+      snprintf(buf, sizeof(buf), "%lu godz. %lu min",
+        (unsigned long)(s / 3600),
+        (unsigned long)((s % 3600) / 60));
+      return std::string(buf);
+
+  - platform: template
+    name: "Monitor - Czas pracy dzisiaj tekst"
+    id: Monitor_Czas_pracy_dzisiaj_tekst
+    update_interval: 10s
+    lambda: |-
+      uint32_t s = id(monitor_today);
+      char buf[40];
+      snprintf(buf, sizeof(buf), "%lu godz. %lu min",
+        (unsigned long)(s / 3600),
+        (unsigned long)((s % 3600) / 60));
+      return std::string(buf);
+
+  - platform: template
+    name: "Monitor - Czas pracy miesiąc tekst"
+    id: Monitor_Czas_pracy_miesiac_tekst
+    update_interval: 10s
+    lambda: |-
+      uint32_t s = id(monitor_month);
+      char buf[40];
+      snprintf(buf, sizeof(buf), "%lu godz. %lu min",
+        (unsigned long)(s / 3600),
+        (unsigned long)((s % 3600) / 60));
+      return std::string(buf);
+
+  - platform: template
+    name: "Monitor - Czas pracy rok rozliczeniowy tekst"
+    id: Monitor_Czas_pracy_rok_rozliczeniowy_tekst
+    update_interval: 10s
+    lambda: |-
+      uint32_t s = id(monitor_year);
+      char buf[40];
+      snprintf(buf, sizeof(buf), "%lu godz. %lu min",
+        (unsigned long)(s / 3600),
+        (unsigned long)((s % 3600) / 60));
+      return std::string(buf);
+  - platform: template
+    name: "Monitor - Ostatnie włączenie"
+    id: monitor_ostatnit_wlaczenie
+    update_interval: 5s
+    lambda: |-
+      if (id(monitor_last_on) == 0) return std::string("Brak danych");
+
+      auto t = ESPTime::from_epoch_local(id(monitor_last_on));
+      char buf[25];
+      snprintf(buf, sizeof(buf), "%02d.%02d.%04d %02d:%02d:%02d",
+        t.day_of_month, t.month, t.year,
+        t.hour, t.minute, t.second);
+      return std::string(buf);
+
+  - platform: template
+    name: "Monitor - Ostatnie wyłączenie"
+    id: monitor_ostatnie_wylaczenie
+    update_interval: 5s
+    lambda: |-
+      if (id(monitor_last_off) == 0) return std::string("Brak danych");
+
+      auto t = ESPTime::from_epoch_local(id(monitor_last_off));
+      char buf[25];
+      snprintf(buf, sizeof(buf), "%02d.%02d.%04d %02d:%02d:%02d",
+        t.day_of_month, t.month, t.year,
+        t.hour, t.minute, t.second);
+      return std::string(buf);
+
+  - platform: template
+    name: "Monitor - Liczba uruchomień"
+    update_interval: 10s
+    lambda: |-
+      return std::to_string(id(monitor_count));
+
+binary_sensor:
+  - platform: homeassistant
+    id: monitor_przelacznik
+    entity_id: switch.yi_lu_hong_kong_kai_guan_switch_1
+
+    on_press:
+      then:
+        - lambda: |-
+            auto now = id(homeassistant_time).now();
+            if (!now.is_valid()) return;
+
+            id(monitor_start) = now.timestamp;
+            id(monitor_last_on) = now.timestamp;
+            id(monitor_count)++;
+
+    on_release:
+      then:
+        - lambda: |-
+            auto now = id(homeassistant_time).now();
+            if (!now.is_valid()) return;
+
+            if (id(monitor_start) > 0) {
+              id(monitor_last_duration) =
+                now.timestamp - id(monitor_start);
+            }
+
+            id(monitor_last_off) = now.timestamp;
+            id(monitor_start) = 0;
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto now = id(homeassistant_time).now();
+          if (!now.is_valid()) return;
+
+          uint32_t day_key =
+            now.year * 10000 + now.month * 100 + now.day_of_month;
+
+          uint32_t month_key =
+            now.year * 100 + now.month;
+
+          uint32_t year_key =
+            (now.month >= 9) ? now.year :
+            (now.month <= 5) ? now.year - 1 : 0;
+
+          if (id(monitor_day_key) != day_key) {
+            id(monitor_day_key) = day_key;
+            id(monitor_today) = 0;
+          }
+
+          if (id(monitor_month_key) != month_key) {
+            id(monitor_month_key) = month_key;
+            id(monitor_month) = 0;
+          }
+
+          if (id(monitor_year_key) != year_key) {
+            id(monitor_year_key) = year_key;
+            id(monitor_year) = 0;
+          }
+
+          if (id(monitor_przelacznik).state) {
+            id(monitor_total)++;
+            id(monitor_today)++;
+            id(monitor_month)++;
+
+            if (now.month >= 9 || now.month <= 5) {
+              id(monitor_year)++;
+            }
+          }
