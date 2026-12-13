@@ -186,6 +186,7 @@ binary_sensor:
       then:
         - lambda: |-
             auto now = id(homeassistant_time).now();
+
             if (!now.is_valid()) return;
 
             id(monitor_start) = now.timestamp;
@@ -196,16 +197,14 @@ binary_sensor:
       then:
         - lambda: |-
             auto now = id(homeassistant_time).now();
-            if (!now.is_valid()) return;
 
-            if (id(monitor_start) > 0) {
+            if (id(monitor_start) > 0 && now.is_valid()) {
               id(monitor_last_duration) =
                 now.timestamp - id(monitor_start);
+
+              id(monitor_last_off) = now.timestamp;
+              id(monitor_start) = 0;
             }
-
-            id(monitor_last_off) = now.timestamp;
-            id(monitor_start) = 0;
-
 interval:
   - interval: 1s
     then:
